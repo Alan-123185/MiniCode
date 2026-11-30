@@ -1,4 +1,5 @@
 from langchain.agents import create_agent
+from langchain.agents.middleware import SummarizationMiddleware
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
@@ -59,10 +60,20 @@ async def search_sub_agent(
     """
 
     # 这里可以添加子代理的处理逻辑
+    model = model_config["value"]
+    #增加中间件 防止上下文爆炸导致子代理工具无法正常工作
     sub_agent = create_agent(
-        model=model_config["value"],
+        model=model,
         tools=tools_for_sub,
         system_prompt="你是代码探索子代理，为主代理工作，仅执行只读操作，负责搜索、定位与依赖分析。不得修改代码，不得输出搜索过程，不得编造路径、行号或符号。",
+        middleware=[
+            SummarizationMiddleware(
+                model=model,
+                trigger=("tokens", 75_000),
+                keep=("tokens", 20_000),
+                trim_tokens_to_summarize=55_000,
+            )
+        ],
     )
     user_msg = SEARCH_AGENT_PROMPT.format(
         mission=mission,
