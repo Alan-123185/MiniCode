@@ -1,4 +1,3 @@
-import os
 from pathlib import Path
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
@@ -416,13 +415,12 @@ async def code_outline(file_path: str, config: RunnableConfig) -> toolResult:
 
     if not target_path.is_file():
         return toolResult(success=False, error=f"路径指向的不是一个普通文件: {target_path}", tool_name="code_outline")
-    rel = os.path.relpath(target_path)
-    request = AnalysisRequest(file_path=rel)
-    engine = UnifiedAnalysisEngine(
-        project_root=str(
-            Path(sessionmanager.get_session(config.get("configurable", {}).get("thread_id")).workplace).resolve()
-        )
-    )
+    project_root = Path(sessionmanager.get_session(config["configurable"]["thread_id"]).workplace).resolve()
+    target_path = target_path.resolve()
+    if not target_path.is_relative_to(project_root):
+        return toolResult(success=False, error="文件路径超出工作区", tool_name="code_outline")
+    request = AnalysisRequest(file_path=str(target_path))
+    engine = UnifiedAnalysisEngine(project_root=str(project_root))
     try:
         result = engine.analyze_sync(request)
     except UnsupportedLanguageError as e:

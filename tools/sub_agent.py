@@ -3,6 +3,8 @@ from langchain.agents.middleware import SummarizationMiddleware
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
+
+from config.data import settings
 from config.modelConfig import model_config
 from core.toolResult import toolResult
 from prompt.subAgent.search_agent_prompt import SEARCH_AGENT_PROMPT
@@ -82,7 +84,10 @@ async def search_sub_agent(
         constraints=", ".join(constraints) if constraints else "无",
         expected_output=expected_output or "无",
     )
-    result = await sub_agent.ainvoke({"messages": [{"role": "user", "content": user_msg}]}, config=config)
+    result = await sub_agent.ainvoke({"messages": [{"role": "user", "content": user_msg}]},
+                                     config={**config, "recursion_limit":settings.SUB_AGENT_MAX_RECURSION_LIMIT}
+                                     )    #解除步数限制
+
     return toolResult(
         success=True,
         message="子代理 search_sub_agent 执行成功",
