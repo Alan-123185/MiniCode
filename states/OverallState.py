@@ -31,4 +31,4 @@ class OverAllState(BaseModel):  # 注意这里继承 BaseModel
     summary_state: str = ""  # 摘要正文，自然语言文本
     last_summary_pos: int = 0  # 游标，用默认覆盖即可
 
-    mode:Literal["free_fly","work","plan"] = "work"
+    mode:Literal["free_fly","work","plan"] = "free_fly"    #注意，这里为了评测方便，mode 直接写死为 free_fly，后续可以改成动态选择

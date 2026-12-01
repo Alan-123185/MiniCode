@@ -112,7 +112,8 @@ class Settings(BaseSettings):
     # ---------- Docker 沙箱（新增） ----------
     SANDBOX_ENABLED: bool = False  # 总开关：True 时 execute_command 在 Docker 容器内执行；False 或 Docker 不可用时回退宿主机直接执行（原行为）
     SANDBOX_IMAGE: str = "minicode-sandbox:latest"  # 沙箱镜像名（由 Dockerfile.sandbox 构建）
-    SANDBOX_WORKDIR: str = "/workspace"  # 容器内工作区挂载点（宿主机 workplace 目录 bind mount 到这里）
+    SANDBOX_WORKDIR: str = "/testbed"  # 容器内工作区挂载点（宿主机 workplace 目录 bind mount 到这里）
+    SANDBOX_WSL_DISTRO: str = "Ubuntu"  # docker 所在的 WSL 发行版名（宿主机 docker CLI 连不上该 daemon，命令经 wsl 转发）
     SANDBOX_MEM_LIMIT: str = "2g"  # 容器内存上限（docker 格式，如 512m / 1g）
     SANDBOX_CPU_COUNT: float = 2.0  # 容器可用 CPU 核数
     SANDBOX_NETWORK_ENABLED: bool = True  # 容器是否允许联网（pip/npm install 需要；严格安全场景可设 False）
@@ -168,6 +169,9 @@ class Settings(BaseSettings):
 
     TOOL_SCHEMA_TOKENS: int = 0
 
+
+
+    SUB_AGENT_MAX_RECURSION_LIMIT: int = 9999  # 子代理最大递归限制
     """
     数据库 pgsql
     """

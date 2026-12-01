@@ -88,14 +88,30 @@ def _run_bash(
 
         # 3. 用 bash -c 执行命令
         #    注意：shell=False，直接调用 bash.exe，避免被 cmd 再包一层
-        proc = subprocess.Popen(
-            [bash_path, "-lc", command],
-            shell=False,
-            cwd=abs_cwd,
-            stdin=stdin_arg,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-        )
+        if settings.SANDBOX_ENABLED:
+            # 沙箱模式：命令经 WSL 送进以 thread_id 命名的容器执行
+            # docker 跑在 WSL 发行版内，Windows 侧的 docker CLI 连不上它的 daemon
+            session_id = str(config.get("configurable", {}).get("thread_id") or "default")
+            proc = subprocess.Popen(
+                [
+                    "wsl", "-d", settings.SANDBOX_WSL_DISTRO, "--",
+                    "docker", "exec", "-i", "-w", settings.SANDBOX_WORKDIR,
+                    session_id, "bash", "-lc", command,
+                ],
+                shell=False,
+                stdin=stdin_arg,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+        else:
+            proc = subprocess.Popen(
+                [bash_path, "-lc", command],
+                shell=False,
+                cwd=abs_cwd,
+                stdin=stdin_arg,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
 
         try:
             stdout_b, stderr_b = proc.communicate(
