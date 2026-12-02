@@ -12,8 +12,10 @@ from exceptions import BizException
 from mappercommon.FileOperation import FileOperation
 from mappercommon.Session import Session
 from mappercommon.operationGroup import OperationGroup
+from nodes.summerizeNode import summerize_node
 from requestcommon.chatRequest import ChatRequest
 from requestcommon.decisionRequst import decisionRequst
+from states.OverallState import OverAllState
 from typing import AsyncGenerator
 
 
@@ -264,6 +266,34 @@ class ChatService:
             message=f"消息 ID {message_id} 未找到或已被影响，无法编辑。", type=settings.interrupt_type_info
         )
 
+
+
+
+
+
+    async def compact(self, session_id: str) -> None:
+        """用户主动压缩：忽略滑动窗口，把全部历史总结进摘要，游标推到末尾"""
+        config = create_chat_config(thread_id=session_id)
+        snapshot = await self.graph.aget_state(config)
+        values = snapshot.values
+        if not values:
+            raise BizException(message=f"会话 {session_id} 不存在或未初始化。")
+
+        state = OverAllState(
+            messages=values.get("messages", []),
+            summary_state=values.get("summary_state", ""),
+            last_summary_pos=values.get("last_summary_pos", 0),
+        )
+        if len(state.messages) <= state.last_summary_pos:
+            return  # 没有可压缩的内容
+        update = await summerize_node(state, force=True)
+        await self.graph.aupdate_state(config, update)
+
+
+
+
+
+
     async def refresh_chat(self, session_id: str) -> AsyncGenerator[InterruptResult, None]:
         """异常恢复：从最新检查点继续执行"""
         config = create_chat_config(thread_id=session_id)
@@ -376,3 +406,5 @@ def _pending_interrupt(snapshot):
         if task.interrupts:
             return task.interrupts[0]
     return None
+
+

@@ -185,3 +185,11 @@ async def stop_chat(session_id: str, chat_service: ChatService = Depends(get_cha
 async def update_mode(session_id: str, mode: Literal["free_fly","work","plan"], chat_service: ChatService = Depends(get_chat_service)) -> Result[str]:
     await chat_service.update_mode(session_id, mode)
     return Result(message=f"已切换模式为 {mode}")
+
+
+
+
+@router.post("/MiniCode/compact")
+async def compact(session_id: str, chat_service: ChatService = Depends(get_chat_service)) -> Result[str]:
+    await chat_service.compact(session_id)
+    return Result(message=f"已压缩会话{session_id}")

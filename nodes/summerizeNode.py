@@ -9,15 +9,16 @@ from states.OverallState import OverAllState
 from utils.MessageTool import trim_message
 
 
-async def summerize_node(state: OverAllState) -> OverAllState:
+async def summerize_node(state: OverAllState, force: bool = False) -> OverAllState:
     """
     当会话长度到一定程度时，总结窗口外的内容，减少上下文长度
+    force=True 时忽略滑动窗口，直接总结全部历史（用户主动压缩）
     """
     model = model_config["value"]
     if not model:
         raise BizException(message="ERROR 请先选择模型")
     all_message = state.messages
-    pos = trim_message(all_message)  # 滑动窗口历史左边界，右侧是若干条完整对话
+    pos = len(all_message) if force else trim_message(all_message)  # 滑动窗口历史左边界，右侧是若干条完整对话
     last_summary_pos = state.last_summary_pos or 0  # 把上一次摘要的位置传进来
     llm_message = all_message[pos:]  # 窗口内对话历史
     message = all_message[last_summary_pos:pos]  # 需要进行摘要的是上次摘要到的有边界到滑动窗口的左边界
