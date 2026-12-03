@@ -29,7 +29,7 @@ def degrade_node(state: OverAllState, config: RunnableConfig) -> dict:
     if len(messages) <= 3:
         return {"degraded_messages": degraded_messages,"mode":state.mode}
     token_count = count_tokens(system_message + messages)
-    if token_count > settings.LLM_MAX_TOKEN:
+    if token_count > settings.LLM_MAX_UP_MESSAGE_TOKEN or len(messages) > settings.LLM_MAX_UP_MESSAGE_COUNT:
         logger.info(f"消息总数: {len(messages)}, 总token数: {token_count}, 超过限制，触发降级处理")
         degraded_messages = pre_call_func(state, config)
         logger.info(f"降级后的消息: {degraded_messages}")

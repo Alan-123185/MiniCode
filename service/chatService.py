@@ -7,7 +7,7 @@ from config.data import settings
 from config.dependencies import create_chat_config
 from config.sessionManager import sessionmanager
 from core.InterruptResult import InterruptResult
-from core.toolStatusEvent import toolstatusEvent, outputEvent, manage_toolstatusEvent
+from core.toolStatusEvent import toolstatusEvent, manage_toolstatusEvent
 from exceptions import BizException
 from mappercommon.FileOperation import FileOperation
 from mappercommon.Session import Session

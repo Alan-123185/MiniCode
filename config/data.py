@@ -123,9 +123,9 @@ class Settings(BaseSettings):
 
 
     LLM_MAX_UNDEGREDED_MESSAGE_TOKEN: int = 20000  # 滑动窗口存储的最大未处理消息token数
-    LLM_MAX_UP_MESSAGE_COUNT: int = 25  # 滑动窗口存储的最大上下文消息数
+    LLM_MAX_UP_MESSAGE_COUNT: int = 25     # 滑动窗口存储的最大上下文消息数
     LLM_MAX_UP_MESSAGE_TOKEN: int = 45000  # 滑动窗口存储的最大上下文消耗token数
-    LLM_MAX_TOKEN: int = 75000  # 摘要机制触发的最小token数
+    LLM_MAX_TOKEN: int = 75000  #            摘要机制触发的最小token数
 
     MAX_OLD_MESSAGE_LENGTH: int = 300  # 需要压缩的旧消息长度阈值，超过该长度的旧消息会被压缩短
 
