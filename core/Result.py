@@ -13,6 +13,8 @@ class Result(BaseModel, Generic[T]):
     # message 字段对工具事件只放人话文案, status 供前端精确归类进"工具调用折叠面板",
     # 不再依赖猜中文短句 (历史会话走结构化 tool_calls, 流式会话走这里, 两条路统一)。
     toolEvent: Optional[dict] = None
+    # ask_user 工具的中断载荷: {question, options}。有值时前端渲染问答卡片而非 yes/no 审批卡片。
+    askUser: Optional[dict] = None
 
     @classmethod
     def success(self):

@@ -148,10 +148,7 @@ class ChatService:
         snapshot = await self.graph.aget_state(create_chat_config(thread_id=session_id))
         pending = _pending_interrupt(snapshot)
         if pending is not None:
-            yield InterruptResult(
-                message=str(pending.value),
-                type=settings.interrupt_type_approve,
-            )
+            yield _approval_interrupt_result(pending.value)
         else:
             yield InterruptResult(
                 agentResult=final_result,
@@ -317,7 +314,7 @@ class ChatService:
         # 2. 正在等审批：重新展示审批提示，不重跑节点
         pending = _pending_interrupt(snapshot)
         if pending:
-            yield InterruptResult(message=str(pending.value), type=settings.interrupt_type_approve)
+            yield _approval_interrupt_result(pending.value)
             return
 
         # 3. 中途失败或被停止：从最新检查点继续
@@ -393,6 +390,18 @@ def generate_summary(user_prompt: str) -> str:
 """
 10.15 修复一个 bug：LangGraph 1.2.11 下只有「第一次」中断会让 next 非空; 用户批准后图恢复、
 """
+
+
+def _approval_interrupt_result(value) -> InterruptResult:
+    if isinstance(value, dict) and value.get("type") == "ask_user":
+        question = str(value.get("question", ""))
+        options = value.get("options") or []
+        return InterruptResult(
+            message=question,
+            type=settings.interrupt_type_approve,
+            askUser={"question": question, "options": options if isinstance(options, list) else []},
+        )
+    return InterruptResult(message=str(value), type=settings.interrupt_type_approve)
 
 
 def _pending_interrupt(snapshot):

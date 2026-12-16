@@ -167,7 +167,38 @@
       </div>
     </transition>
 
-    <div v-if="activeApproval" class="approval-card">
+    <div v-if="activeApproval && askUserCard" class="approval-card">
+      <div class="approval-title">
+        <span class="approval-icon" aria-hidden="true">?</span>
+        需要你的回答
+      </div>
+      <div class="approval-message">{{ askUserCard.question }}</div>
+      <div v-if="askUserOptions.length" class="ask-user-options">
+        <button
+          v-for="(opt, i) in askUserOptions"
+          :key="i"
+          class="btn-secondary ask-user-option"
+          :disabled="store.isCurrentSessionStreaming"
+          @click="answerAskUser(opt)"
+        >{{ opt }}</button>
+      </div>
+      <div class="ask-user-input-row">
+        <input
+          v-model="askUserInput"
+          type="text"
+          class="ask-user-input"
+          placeholder="输入你的回答"
+          :disabled="store.isCurrentSessionStreaming"
+          @keydown.enter.prevent="submitAskUser"
+        />
+        <button
+          class="btn-primary"
+          :disabled="store.isCurrentSessionStreaming || !askUserInput.trim()"
+          @click="submitAskUser"
+        >回答</button>
+      </div>
+    </div>
+    <div v-else-if="activeApproval" class="approval-card">
       <div class="approval-title">
         <span class="approval-icon" aria-hidden="true">⚠</span>
         需要你的确认
@@ -365,6 +396,29 @@ const dismissedResume = ref(false)
 const activeApproval = computed(() =>
   store.pendingApproval?.sessionId === store.currentSessionId ? store.pendingApproval : null
 )
+
+/* ---------- ask_user 问答卡片 ---------- */
+const askUserCard = computed(() => activeApproval.value?.askUser || null)
+const askUserOptions = computed(() => {
+  const opts = askUserCard.value?.options
+  return Array.isArray(opts) ? opts.map((o) => String(o)).filter(Boolean) : []
+})
+const askUserInput = ref('')
+
+function answerAskUser(answer) {
+  const text = String(answer ?? '').trim()
+  if (!text) return
+  askUserInput.value = ''
+  store.approve(text)
+}
+
+function submitAskUser() {
+  answerAskUser(askUserInput.value)
+}
+
+watch(activeApproval, () => {
+  askUserInput.value = ''
+})
 
 /**
  * execute_command / run_code 的审批文案形如「我想执行 <命令>」「我想运行脚本 <代码>」
@@ -1098,6 +1152,31 @@ watch(
   color: var(--error);
   background: var(--error-light);
   border-color: var(--error);
+}
+
+/* ask_user 问答卡片: 选项按钮 + 自由输入 */
+.ask-user-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.ask-user-input-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.ask-user-input {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-base);
+}
+
+.ask-user-input-row button {
+  padding: 5px 16px;
+  font-size: var(--fs-base);
 }
 
 /* 过渡 */

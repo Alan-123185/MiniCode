@@ -23,7 +23,8 @@ class planMode:
         "get_original_content_by_memory_id",
         "code_outline",
         "execute_command",
-        "free_search"
+        "free_search",
+        "ask_user"
     ]
     @staticmethod
     def get_tools():

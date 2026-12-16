@@ -10,6 +10,7 @@ from tools.file_search import search_file_by_keyword, search_code_by_keyword
 from tools.command import run_code, execute_command
 from tools.file_edit import file_edit, create_file, delete_file
 from tools.undo_file_edit import undo_operationgroup, query_operationgroup
+from tools.ask_user import ask_user
 from utils.MessageTool import count_tokens
 
 """
@@ -55,6 +56,7 @@ class toolManage:
             run_code,
             search_sub_agent,
             code_outline,
+            ask_user,
             *mcp_tools,  # 将 MCP 工具列表展开并添加到 tools 列表中
         ]
         return tools

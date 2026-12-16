@@ -50,7 +50,7 @@ async def chat_to_agent(
             async for interrupt_result in chat_service.chat(chat_request):
                 # 情况一：需要用户审批
                 if interrupt_result.type == settings.interrupt_type_approve:
-                    result = Result(message=interrupt_result.message)
+                    result = Result(message=interrupt_result.message, askUser=interrupt_result.askUser)
                 # 情况二：最终结果
                 elif interrupt_result.type == settings.interrupt_type_result:
                     result = Result(
@@ -82,7 +82,7 @@ async def approve(decision_request: decisionRequst, chat_service: ChatService = 
         try:
             async for interrupt_result in chat_service.approve(decision_request):
                 if interrupt_result.type == settings.interrupt_type_approve:
-                    result = Result(message=interrupt_result.message)
+                    result = Result(message=interrupt_result.message, askUser=interrupt_result.askUser)
 
                 elif interrupt_result.type == settings.interrupt_type_result:
                     result = Result(
@@ -121,7 +121,7 @@ async def edit_message(edit_message_request: editMessageRequest, chat_service: C
                 new_content=edit_message_request.new_content,
             ):
                 if interrupt_result.type == settings.interrupt_type_approve:
-                    result = Result(message=interrupt_result.message)
+                    result = Result(message=interrupt_result.message, askUser=interrupt_result.askUser)
 
                 elif interrupt_result.type == settings.interrupt_type_result:
                     result = Result(
@@ -151,7 +151,7 @@ async def continue_chat(session_id: str, chat_service: ChatService = Depends(get
         try:
             async for interrupt_result in chat_service.refresh_chat(session_id):
                 if interrupt_result.type == settings.interrupt_type_approve:
-                    result = Result(message=interrupt_result.message)
+                    result = Result(message=interrupt_result.message, askUser=interrupt_result.askUser)
 
                 elif interrupt_result.type == settings.interrupt_type_result:
                     result = Result(

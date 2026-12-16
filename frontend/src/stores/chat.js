@@ -552,13 +552,18 @@ export const useChatStore = defineStore('chat', () => {
    * 不再单开一条「[操作已批准] …」独立气泡 —— 审批全过程收进同一个折窗, 观感更统一。
    * 从后往前找最近一条带 pending 的 toolEvents 记录 (即本次被批准的那次调用)。
    */
-  function markApprovalDecision(sessionMessages, decision) {
+  function markApprovalDecision(sessionMessages, decision, kind = 'approval') {
     const approved = decision === 'yes'
     for (let i = sessionMessages.length - 1; i >= 0; i--) {
       const events = sessionMessages[i]?.toolEvents
       if (!events) continue
       for (let j = events.length - 1; j >= 0; j--) {
         if (events[j].status === 'pending') {
+          if (kind === 'ask_user') {
+            events[j].status = 'approved'
+            events[j].label = `[你的回答] ${decision}`
+            return
+          }
           events[j].status = approved ? 'approved' : 'refused'
           events[j].label = `[操作${approved ? '已批准' : '已拒绝'}] ${events[j].label}`
           return
@@ -599,6 +604,15 @@ export const useChatStore = defineStore('chat', () => {
         setStatus(info.label)
         return ''
       }
+    }
+    if (isAskUserEvent(event)) {
+      const question = String(event.askUser.question ?? '')
+      if (assistantMessage) {
+        if (!assistantMessage.toolEvents) assistantMessage.toolEvents = []
+        assistantMessage.toolEvents.push({ tool: 'ask_user', status: 'pending', label: question })
+        setStatus('等待你的回答…')
+      }
+      return ''
     }
     if (event.message) {
       const text = String(event.message)
@@ -742,14 +756,21 @@ export const useChatStore = defineStore('chat', () => {
     return APPROVAL_MESSAGE_RE.test(text) || text.includes(LEGACY_APPROVAL_HINT)
   }
 
+  /** 该事件是否为 ask_user 工具的结构化中断载荷 ({question, options}) */
+  function isAskUserEvent(event) {
+    return !!(event && event.askUser && typeof event.askUser === 'object')
+  }
+
   /**
    * 流结束后判断是否为审批中断: 最后一个事件只有 message、没有 response,
-   * 且 message 命中审批文案 (见 isApprovalMessage)。
+   * 且 message 命中审批文案 (见 isApprovalMessage), 或者带 ask_user 结构化载荷。
    * 停止/编辑失败/恢复失败等 info 事件同样「只有 message」, 不加内容判定会误弹审批卡片。
    */
   function isApprovalInterrupt(events) {
     const last = events[events.length - 1]
-    if (!last || last.response != null || !last.message) return false
+    if (!last || last.response != null) return false
+    if (isAskUserEvent(last)) return true
+    if (!last.message) return false
     return isApprovalMessage(last.message)
   }
 
@@ -846,9 +867,11 @@ export const useChatStore = defineStore('chat', () => {
       localMessage.status = 'sent'
       interruptedSessions.delete(sessionId)
       if (isApprovalInterrupt(events)) {
+        const last = events[events.length - 1]
         pendingApprovals.set(sessionId, {
-          message: formatInterruptMessage(events[events.length - 1].message),
+          message: formatInterruptMessage(last.message),
           sessionId,
+          askUser: last.askUser || null,
         })
       }
       dropEmptyAssistantMessage(sessionMessages, assistantMessage, '本次生成没有返回任何内容')
@@ -920,7 +943,7 @@ export const useChatStore = defineStore('chat', () => {
     const sessionMessages = getMessagesOf(sessionId)
 
     // 审批结果不再单开一条独立气泡, 而是就地更新折窗里那条 pending 记录 (见 markApprovalDecision)
-    markApprovalDecision(sessionMessages, decision)
+    markApprovalDecision(sessionMessages, decision, approval.askUser ? 'ask_user' : 'approval')
 
     // 同 sendMessage: 流式写入的气泡必须是 reactive 对象
     const assistantMessage = reactive({ role: 'assistant', content: '', type: 'stream', toolEvents: [] })
@@ -951,9 +974,11 @@ export const useChatStore = defineStore('chat', () => {
       finalizeToolEvents(assistantMessage)
       interruptedSessions.delete(sessionId)
       if (isApprovalInterrupt(events)) {
+        const last = events[events.length - 1]
         pendingApprovals.set(sessionId, {
-          message: formatInterruptMessage(events[events.length - 1].message),
+          message: formatInterruptMessage(last.message),
           sessionId,
+          askUser: last.askUser || null,
         })
       }
       // 后端 chatService.approve 在没有待审批中断时一个事件都不下发 (has_interrupt 为假),
@@ -1458,9 +1483,11 @@ export const useChatStore = defineStore('chat', () => {
       finalizeToolEvents(assistantMessage)
       interruptedSessions.delete(sessionId)
       if (isApprovalInterrupt(events)) {
+        const last = events[events.length - 1]
         pendingApprovals.set(sessionId, {
-          message: formatInterruptMessage(events[events.length - 1].message),
+          message: formatInterruptMessage(last.message),
           sessionId,
+          askUser: last.askUser || null,
         })
       }
       dropEmptyAssistantMessage(sessionMessages, assistantMessage, '本次恢复没有产生任何内容')
@@ -1544,9 +1571,11 @@ export const useChatStore = defineStore('chat', () => {
       finalizeToolEvents(assistantMessage)
       interruptedSessions.delete(sessionId)
       if (isApprovalInterrupt(events)) {
+        const last = events[events.length - 1]
         pendingApprovals.set(sessionId, {
-          message: formatInterruptMessage(events[events.length - 1].message),
+          message: formatInterruptMessage(last.message),
           sessionId,
+          askUser: last.askUser || null,
         })
       }
       dropEmptyAssistantMessage(sessionMessages, assistantMessage, '本次重新生成没有返回任何内容')

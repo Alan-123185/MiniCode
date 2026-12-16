@@ -51,6 +51,24 @@ async def tool_node(state: OverAllState, config: RunnableConfig) -> dict:
                 )
             )
             continue
+        if tool_name == "ask_user":
+            question = str(tool_args.get("question", ""))
+            options = tool_args.get("options") or []
+            answer = interrupt(
+                {
+                    "type": "ask_user",
+                    "question": question,
+                    "options": options if isinstance(options, list) else [],
+                }
+            )
+            output.append(
+                ToolMessage(
+                    content=str(answer),
+                    tool_call_id=tool_call_id,
+                    name=tool_name,
+                )
+            )
+            continue
         if state.mode == "free_fly":
             # 在自由飞行模式下，允许所有工具调用
             pass
