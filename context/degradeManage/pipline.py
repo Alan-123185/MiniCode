@@ -3,7 +3,8 @@ from langchain_core.runnables import RunnableConfig
 from config.data import settings
 from context.degradeManage.compressMessage import snip_message
 from context.degradeManage.degradeWindows import degrade_windows_l1, degrade_windows_l2
-from prompt.aseembler import build_static_system_prompt, build_history_summary_prompt
+from mode.modeRegistry import get_mode
+from prompt.aseembler import build_history_summary_prompt
 from states.OverallState import OverAllState
 from utils.MessageTool import count_tokens
 
@@ -14,7 +15,7 @@ def pre_call_func(state: OverAllState, config: RunnableConfig) -> list[BaseMessa
     10.8
     TODO   要加上系统提示词.系统提示词增强
     """
-    system_prompt = build_static_system_prompt()
+    system_prompt = get_mode(state.mode).get_prompt_template()
     history_summary_prompt = build_history_summary_prompt(state)
     if history_summary_prompt:
         system_message = [SystemMessage(content=system_prompt), HumanMessage(content=history_summary_prompt)]
