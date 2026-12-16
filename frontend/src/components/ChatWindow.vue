@@ -118,6 +118,7 @@
                     <svg v-else-if="ev.status === 'approved'" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
                     <svg v-else-if="ev.status === 'pending'" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                     <svg v-else-if="ev.status === 'failed'" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    <svg v-else-if="ev.status === 'note'" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle></svg>
                     <svg v-else xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="4.9" y1="4.9" x2="19.1" y2="19.1"></line></svg>
                   </span>
                   <span class="tool-trace-label">{{ ev.label }}</span>
@@ -234,7 +235,7 @@ function toolTraceSummary(message) {
     return last ? last.label : `正在调用工具… (${running})`
   }
   const failed = list.filter((ev) => ev.status === 'failed' || ev.status === 'refused' || ev.status === 'stopped').length
-  const total = list.length
+  const total = list.filter((ev) => ev.status !== 'note').length
   if (failed > 0) return `已调用 ${total} 个工具 · ${failed} 个未成功`
   return `已调用 ${total} 个工具`
 }

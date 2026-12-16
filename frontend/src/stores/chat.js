@@ -1145,7 +1145,8 @@ export const useChatStore = defineStore('chat', () => {
       return assistant
     }
 
-    for (const item of list) {
+    for (let idx = 0; idx < list.length; idx++) {
+      const item = list[idx]
       const type = item?.type
 
       // 用户消息: 新一轮开始
@@ -1179,8 +1180,25 @@ export const useChatStore = defineStore('chat', () => {
             label: `正在调用 ${call?.name || '工具'} 工具…`,
           })
         }
+        // 后端序列化会丢掉 tool_calls/tool_call_id, 改用消息顺序与 finish_reason 判定:
+        // 这条 AI 后面紧跟 tool 消息 (或本身 finish_reason 为 tool_calls) 即为工具调用轮的
+        // 过程消息, 其余才是最终答案。
+        const isToolTurn =
+          list[idx + 1]?.type === 'tool' || item?.response_metadata?.finish_reason === 'tool_calls'
         const text = historyText(item?.content)
-        if (text) target.content = target.content ? `${target.content}\n\n${text}` : text
+        if (isToolTurn) {
+          // 工具调用轮里的过程文本: 收进折窗, 不进正文 (与流式期间"不进正文"一致)
+          if (text.trim()) {
+            target.toolEvents.push({
+              id: null,
+              tool: '',
+              status: 'note',
+              label: text.trim(),
+            })
+          }
+        } else if (text) {
+          target.content = target.content ? `${target.content}\n\n${text}` : text
+        }
         if (item?.id && !target.id) target.id = item.id
         continue
       }
