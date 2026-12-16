@@ -22,7 +22,6 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { MODE_OPTIONS, useChatStore } from '../stores/chat'
-import { useToastStore } from '../stores/toast'
 
 const props = defineProps({
   /** 当前会话的模式 id (work/plan/free_fly), 由父组件从 store.currentMode 传入 */
@@ -31,7 +30,6 @@ const props = defineProps({
 const emit = defineEmits(['error'])
 
 const store = useChatStore()
-const toast = useToastStore()
 const busy = ref(false)
 
 /**
@@ -52,11 +50,7 @@ async function onPick(id) {
   if (disabled.value || id === props.mode) return
   busy.value = true
   try {
-    const result = await store.setSessionMode(store.currentSessionId, id)
-    if (result === 'deferred') {
-      // 新会话检查点尚未建立: 本地已按选择展示, 首轮流式结束后 store 会自动补同步后端
-      toast.info('新会话将在首轮对话开始后应用所选模式')
-    }
+    await store.setSessionMode(store.currentSessionId, id)
   } catch (e) {
     emit('error', e?.message || '切换模式失败')
   } finally {

@@ -829,6 +829,7 @@ export const useChatStore = defineStore('chat', () => {
         message: contentTrimmed,
         user_id: userId.value,
         session_id: sessionId,
+        mode: sessionModes[sessionId] || 'work',
       })
       for await (const event of stream) {
         events.push(event)
