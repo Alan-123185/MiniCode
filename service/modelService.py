@@ -40,11 +40,21 @@ class modelService:
         settings.DEFAULT_THINK_LEVEL = settingrequest.settings.think_level
         # 把这个设置存入sqlite
         self.modelmapper.add_settings(settingrequest)
-        self.old_choose_model()
+        # 用当前运行时生效模型重建客户端, 避免被切回库里 is_default 的模型
+        current = model_config["value"]
+        if current is None:
+            self.old_choose_model()
+        else:
+            model_config["value"] = create_model(
+                ModelSetRequest(
+                    base_url=current.openai_api_base,
+                    api_key=current.openai_api_key,
+                    model_name=current.model_name,
+                )
+            )
 
     def old_settings(self) -> None:
-        user_id = self.modelmapper.reload_user_model()
-        sts = self.modelmapper.reolad_settings(user_id)
+        sts = self.modelmapper.reolad_settings("user_local")
         settings.DEFAULT_THINK_LEVEL = sts.think_level
         settings.DEFAULT_TEMPERATURE = sts.temperature
         settings.DEFAULT_THEME = sts.theme

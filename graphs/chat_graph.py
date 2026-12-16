@@ -67,6 +67,10 @@ async def initialize_graph() :
     db = DataBase()
     model_service = modelService(modelMapper(db))
     try:
+        model_service.old_settings()
+    except Exception as e:
+        logger.warning(f" 读取生成参数失败，使用默认值: {e}")
+    try:
         model = model_service.old_choose_model()
         logger.info(f" 模型选择 {model}")
     except Exception as e:
