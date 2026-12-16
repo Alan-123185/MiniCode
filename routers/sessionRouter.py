@@ -1,8 +1,4 @@
-from typing import Literal
-
 from fastapi import APIRouter, Depends
-from langchain_core.messages import BaseMessage
-
 from core.Result import Result
 from service.sessionService import sessionService
 from service.dependencies import get_session_service
@@ -18,9 +14,10 @@ async def list_session(user_id: str, session_service: sessionService = Depends(g
 @router.get("/MiniCode/history")
 async def get_history(
     session_id: str, session_service: sessionService = Depends(get_session_service)
-) -> Result[list[BaseMessage]]:
+) -> Result[list[dict]]:
     history_messages = await session_service.get_history(session_id)
-    return Result(response=history_messages)
+    # 按子类序列化 (model_dump), 否则 BaseMessage 基类注解会丢掉 tool_calls / tool_call_id
+    return Result(response=[msg.model_dump(mode="json") for msg in history_messages])
 
 
 @router.post("/MiniCode/deleteChat")
